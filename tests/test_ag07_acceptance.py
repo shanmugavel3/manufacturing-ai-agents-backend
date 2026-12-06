@@ -11,12 +11,12 @@ from fastapi.testclient import TestClient
 import httpx
 from openpyxl import Workbook
 
-from app.ag07.adapters import DemoGateway, ReadOnlyGateway
-from app.ag07.analysis import Thresholds, quantities
-from app.ag07.api import create_app, poll, scan_drop
-from app.ag07.demo import demo_snapshot
-from app.ag07.models import Snapshot
-from app.ag07.service import QualityService, event_id
+from services.quality.adapters import DemoGateway, ReadOnlyGateway
+from services.quality.analysis import Thresholds, quantities
+from routes.quality import create_app, poll, scan_drop
+from services.quality.demo import demo_snapshot
+from services.quality.models import Snapshot
+from services.quality.service import QualityService, event_id
 
 NOW = datetime(2026, 11, 20, 12, tzinfo=timezone.utc)
 DAY = NOW.date().isoformat()

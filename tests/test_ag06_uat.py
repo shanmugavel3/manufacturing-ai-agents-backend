@@ -19,13 +19,13 @@ from datetime import timedelta
 
 from fastapi.testclient import TestClient
 
-from app.ag07.api import create_app
-from app.hub.api import install
-from app.hub.db import utcnow
-from app.hub.models import (
+from routes.quality import create_app
+from routes.hub import install
+from services.db import utcnow
+from services.models import (
     AgentEvent, AuditLog, BreakdownHistory, MachineAbnormality, MachineStatus, MaintenanceTicket, Notification, SensorReading,
 )
-from app.hub.workers import execute
+from services.workers import execute
 
 from test_hub import API, HubCase, auth
 

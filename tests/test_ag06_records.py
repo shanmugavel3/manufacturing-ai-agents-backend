@@ -5,12 +5,12 @@ from datetime import timedelta
 
 from sqlalchemy import select
 
-from app.hub.db import utcnow
-from app.hub.models import (
+from services.db import utcnow
+from services.models import (
     AgentEvent, AuditLog, Attachment, Machine, BreakdownReport, MachineAbnormality, MachineReading, MachineStatus, MaintenanceActivity,
     MaintenanceTicket, Notification, PreventiveMaintenance, ReadingImport, SensorReading, ThresholdChange,
 )
-from app.hub.workers import execute
+from services.workers import execute
 
 from test_hub import API, auth
 from test_manual_entry import ManualCase

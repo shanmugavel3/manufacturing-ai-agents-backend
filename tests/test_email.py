@@ -7,11 +7,11 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from app.ag07.api import create_app
-from app.hub import bus, mailer
-from app.hub.api import install
-from app.hub.mailer import SmtpSettings
-from app.hub.models import AuditLog, EmailOutbox, Notification
+from routes.quality import create_app
+from services import bus, mailer
+from routes.hub import install
+from services.mailer import SmtpSettings
+from services.models import AuditLog, EmailOutbox, Notification
 
 from test_hub import API, HubCase, auth
 

@@ -6,10 +6,10 @@ endpoints. Guardrail endpoints (reschedule, dispatch override, supplier block, c
 """
 from fastapi.testclient import TestClient
 
-from app.ag07.api import create_app
-from app.hub.api import install
-from app.hub.models import Agent, AgentConfiguration, AgentEvent, AuditLog, Notification, SupplierQualityFlag
-from app.hub.workers import WorkerSet, execute
+from routes.quality import create_app
+from routes.hub import install
+from services.models import Agent, AgentConfiguration, AgentEvent, AuditLog, Notification, SupplierQualityFlag
+from services.workers import WorkerSet, execute
 
 from test_hub import API, HubCase, auth
 

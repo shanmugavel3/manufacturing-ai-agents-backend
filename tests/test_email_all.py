@@ -3,8 +3,8 @@ and new items entered in the hub (machines, readings, breakdowns, maintenance) r
 import os
 from unittest import mock
 
-from app.hub import mailer
-from app.hub.models import EmailOutbox, Notification
+from services import mailer
+from services.models import EmailOutbox, Notification
 
 from test_ag06_records import Ag06Case
 from test_email import SMTP, EmailCase, FakeSMTP
@@ -20,7 +20,7 @@ class EveryNotificationTests(EmailCase):
         self.assertEqual(saved["all_to"], [WATCHER])                                    # de-duplicated
         self.notify(severity="info", key="low")                                         # below the department floor
         with self.hub.db.session() as session:
-            from app.hub import bus
+            from services import bus
             bus.notify(session, ["Maintenance", "Production", "Master"], "DIE-02 down", "Stopped", source="AG-06",
                        dedupe_key="down", severity="critical")
             rows = session.query(EmailOutbox).order_by(EmailOutbox.id).all()
@@ -64,14 +64,14 @@ class EveryNotificationTests(EmailCase):
             self.assertEqual(data["all_cc_env"], ["qa.head@plant.example"])                         # not repeated from To
             self.assertIn("HUB_EMAIL_ALL_CC", [e["name"] for e in data["environment"]])
             with self.hub.db.session() as session:
-                from app.hub import bus
+                from services import bus
                 bus.notify(session, ["Maintenance", "Production"], "DIE-02 down", "Stopped", source="AG-06",
                            dedupe_key="grp", severity="info")
                 [row] = session.query(EmailOutbox).all()                                            # one email per event
                 self.assertEqual(row.to_addresses, "boss@plant.example, lead@plant.example")
                 self.assertEqual(row.cc_addresses, "qa.head@plant.example")
             FakeSMTP.sent.clear()
-            with mock.patch("app.hub.mailer.smtplib.SMTP", FakeSMTP):
+            with mock.patch("services.mailer.smtplib.SMTP", FakeSMTP):
                 self.assertEqual(mailer.dispatch(self.hub)["sent"], 1)
         [message] = FakeSMTP.sent
         self.assertEqual(message["To"], "boss@plant.example, lead@plant.example")
@@ -89,7 +89,7 @@ class EveryNotificationTests(EmailCase):
     def test_slow_smtp_server_does_not_block_saving(self):
         """Gmail takes seconds per email: while one is being sent, other people's saves must not wait for it."""
         import threading
-        from app.hub.models import AuditLog
+        from services.models import AuditLog
         hub, results = self.hub, {}
 
         def write():
@@ -107,7 +107,7 @@ class EveryNotificationTests(EmailCase):
 
         with mock.patch.dict(os.environ, {"HUB_EMAIL_ALL_TO": WATCHER}):
             self.notify(severity="info", key="slow")
-        with mock.patch("app.hub.mailer.smtplib.SMTP", SlowSMTP):
+        with mock.patch("services.mailer.smtplib.SMTP", SlowSMTP):
             self.assertEqual(mailer.dispatch(self.hub)["sent"], 1)
         self.assertTrue(results["during_send"], "a save made while an email was being sent finished at once")
 

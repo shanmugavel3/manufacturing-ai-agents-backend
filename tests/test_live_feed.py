@@ -3,9 +3,9 @@ machines fed by people never get invented values; nothing is written to the data
 import os
 from unittest import mock
 
-from app.hub import live_api
-from app.hub.models import MachineStatus, SensorReading
-from app.hub.workers import execute
+from routes import live as live_api
+from services.models import MachineStatus, SensorReading
+from services.workers import execute
 
 from test_hub import API, auth
 from test_manual_entry import ManualCase

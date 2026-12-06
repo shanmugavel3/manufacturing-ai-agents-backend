@@ -2,8 +2,8 @@
 import os
 from unittest import mock
 
-from app.hub import auth_api
-from app.hub.models import AuditLog
+from routes import auth as auth_api
+from services.models import AuditLog
 
 from test_hub import API
 from test_manual_entry import ManualCase

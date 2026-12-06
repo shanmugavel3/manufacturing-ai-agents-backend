@@ -1,6 +1,7 @@
 """Manufacturing AI Hub tests: agent independence, communication, dedupe, UNKNOWN states, dispatch holds,
 retries, restart idempotency, RBAC, read-only OT and demo/live isolation."""
 from datetime import datetime, timedelta, timezone
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -9,24 +10,24 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from app.ag07.adapters import DemoGateway
-from app.ag07.analysis import Thresholds
-from app.ag07.api import create_app
-from app.ag07.demo import demo_snapshot
-from app.ag07.service import QualityService
-from app.hub import bus
-from app.hub.api import install
-from app.hub.config import load_settings
-from app.hub.db import utcnow
-from app.hub.llm import LLMUnavailable
-from app.hub.models import (
+from services.quality.adapters import DemoGateway
+from services.quality.analysis import Thresholds
+from routes.quality import create_app
+from services.quality.demo import demo_snapshot
+from services.quality.service import QualityService
+from services import bus
+from routes.hub import install
+from config import load_settings
+from services.db import utcnow
+from services.llm import LLMUnavailable
+from services.models import (
     AgentEvent, AuditLog, AutomationJob, CapaRecord, CorrelatedIncident, Machine, MachineEvent, MachineStatus,
     MaintenanceTicket, QualityInvestigation, RejectionSpike, SensorReading,
 )
-from app.hub.ot import OT
-from app.hub.runtime import Hub
-from app.hub.security import demo_token
-from app.hub.workers import acquire_lease, execute
+from services.ot import OT
+from services.runtime import Hub
+from services.security import demo_token
+from services.workers import acquire_lease, execute
 
 API = "/api/hub"
 
@@ -35,14 +36,31 @@ def auth(user):
     return {"Authorization": f"Bearer {demo_token(user)}"}
 
 
+# Set HUB_TEST_DATABASE_URL to a throwaway PostgreSQL database to run these tests on PostgreSQL instead of SQLite.
+# Every test empties it first (public and quality schemas): never point it at a database whose data you need.
+TEST_POSTGRES = os.getenv("HUB_TEST_DATABASE_URL", "").strip()
+
+
+def empty_test_postgres():
+    import psycopg2
+    connection = psycopg2.connect(TEST_POSTGRES)
+    connection.autocommit = True
+    with connection.cursor() as cursor:
+        cursor.execute("DROP SCHEMA IF EXISTS quality CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public")
+    connection.close()
+    return TEST_POSTGRES
+
+
 class HubCase(unittest.TestCase):
     def setUp(self):
         self.folder = self.enterContext(TemporaryDirectory(ignore_cleanup_errors=True))
-        self.quality_service = QualityService(Path(self.folder) / "ag07.sqlite3",
+        postgres = empty_test_postgres() if TEST_POSTGRES else None
+        self.quality_service = QualityService(postgres or Path(self.folder) / "ag07.sqlite3",
                                               DemoGateway(demo_snapshot(datetime.now(timezone.utc), manufacturing=True)),
                                               Thresholds(), demo=True)
+        self.addCleanup(self.quality_service.store.close)
         self.quality_service.sync(self.quality_service.gateway.snapshot())
-        self.settings = load_settings(database_url=f"sqlite:///{Path(self.folder).as_posix()}/hub.sqlite3",
+        self.settings = load_settings(database_url=postgres or f"sqlite:///{Path(self.folder).as_posix()}/hub.sqlite3",
                                       llm_provider="rules", mode="demo", admin_token="")
         self.hub = self.make_hub()
 
@@ -108,7 +126,7 @@ class AgentBehaviourTests(HubCase):
         self.assertEqual(failed["status"], "Error")
         self.assertEqual(ok["status"], "Completed")
         with self.hub.db.session() as session:
-            from app.hub.models import Agent
+            from services.models import Agent
             self.assertEqual(session.get(Agent, "AG-06").status, "Error")
             self.assertEqual(session.get(Agent, "AG-07").status, "Running")
         self.assertEqual(execute(self.hub, "AG-06", "retry")["status"], "Completed")

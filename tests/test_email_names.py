@@ -3,7 +3,7 @@ import unittest
 from datetime import datetime
 from types import SimpleNamespace
 
-from app.hub.mailer import compose
+from services.mailer import compose
 
 
 class EmailNames(unittest.TestCase):

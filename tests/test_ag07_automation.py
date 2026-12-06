@@ -8,14 +8,14 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 import httpx
 
-from app.ag07.adapters import DemoGateway
-from app.ag07.ai import LocalAnalyst
-from app.ag07.analysis import Thresholds
-from app.ag07.api import create_app, poll
-from app.ag07.automation import Automation
-from app.ag07.demo import demo_snapshot
-from app.ag07.models import InspectionLot
-from app.ag07.service import QualityService
+from services.quality.adapters import DemoGateway
+from services.quality.ai import LocalAnalyst
+from services.quality.analysis import Thresholds
+from routes.quality import create_app, poll
+from services.quality.automation import Automation
+from services.quality.demo import demo_snapshot
+from services.quality.models import InspectionLot
+from services.quality.service import QualityService
 
 
 API = "/api/ag07"
